@@ -1,0 +1,44 @@
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3000:3001"
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      # Generate both with: openssl rand -hex 32  (use DIFFERENT values)
+      ACCESS_TOKEN_SECRET: ${ACCESS_TOKEN_SECRET:?set ACCESS_TOKEN_SECRET in .env}
+      REFRESH_TOKEN_SECRET: ${REFRESH_TOKEN_SECRET:?set REFRESH_TOKEN_SECRET in .env}
+      DB_CLIENT: pg
+      DATABASE_URL: postgres://simaxa:${POSTGRES_PASSWORD:-change-me}@db:5432/simaxa
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+      SMTP_URL: ${SMTP_URL:-}
+      SMTP_FROM: ${SMTP_FROM:-Simaxa <no-reply@example.com>}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+      BLOCKED_TERMS: ${BLOCKED_TERMS:-}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-5}
+    volumes:
+      - uploads:/app/server/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: simaxa
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      POSTGRES_DB: simaxa
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U simaxa -d simaxa"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  uploads:
+  dbdata:
